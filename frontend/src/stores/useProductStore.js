@@ -30,15 +30,16 @@ export const useProductStore = create((set) => ({
 			toast.error(error.response.data.error || "Failed to fetch products");
 		}
 	},
-	fetchProductsByCategory: async (category) => {
-		set({ loading: true });
+	fetchProductsByCategory: async (category, signal) => {
+		set({ loading: true, error: null });
 		try {
-			const response = await axiosInstance.get(`/products/category/${category}`);
-			console.log("reached here", response)
-			set({ products: response.data, loading: false });
-		} catch (error) {
+			const { data: products } = await axiosInstance.get(`/products/category/${encodeURIComponent(category)}`, { signal });
+			set({ products, loading: false });
+			return products;
+		} catch {
+			if (signal?.aborted) return null;
 			set({ error: "Failed to fetch products", loading: false });
-			toast.error(error.response.data.error || "Failed to fetch products");
+			return null;
 		}
 	},
 	deleteProduct: async (productId) => {
@@ -70,14 +71,16 @@ export const useProductStore = create((set) => ({
 			toast.error(error.response.data.error || "Failed to update product");
 		}
 	},
-	fetchFeaturedProducts: async () => {
-		set({ loading: true });
+	fetchFeaturedProducts: async (signal) => {
+		set({ loading: true, error: null });
 		try {
-			const response = await axiosInstance.get("/products/featured");
-			set({ products: response.data, loading: false });
-		} catch (error) {
+			const { data: products } = await axiosInstance.get("/products/featured", { signal });
+			set({ products, loading: false });
+			return products;
+		} catch {
+			if (signal?.aborted) return null;
 			set({ error: "Failed to fetch products", loading: false });
-			console.log("Error fetching featured products:", error);
+			return null;
 		}
 	},
 }));

@@ -1,44 +1,58 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import CategoryItem from "../components/CategoryItem";
-import { useProductStore } from "../stores/useProductStore";
 import FeaturedProducts from "../components/FeaturedProducts";
+import { categories } from "../lib/categories";
+import { useProductStore } from "../stores/useProductStore";
 
-const categories = [
-	{ href: "/jeans", name: "Jeans", imageUrl: "/jeans.jpg" },
-	{ href: "/t-shirts", name: "T-shirts", imageUrl: "/tshirts.jpg" },
-	{ href: "/shoes", name: "Shoes", imageUrl: "/shoes.jpg" },
-	{ href: "/glasses", name: "Glasses", imageUrl: "/glasses.png" },
-	{ href: "/jackets", name: "Jackets", imageUrl: "/jackets.jpg" },
-	{ href: "/suits", name: "Suits", imageUrl: "/suits.jpg" },
-	{ href: "/bags", name: "Bags", imageUrl: "/bags.jpg" },
-];
+export default function HomePage() {
+  const fetchFeaturedProducts = useProductStore((state) => state.fetchFeaturedProducts);
+  const [featuredProducts, setFeaturedProducts] = useState([]);
 
-const HomePage = () => {
-	const { fetchFeaturedProducts, products, isLoading } = useProductStore();
+  useEffect(() => {
+    const request = new AbortController();
+    fetchFeaturedProducts(request.signal).then((products) => {
+      if (!request.signal.aborted) setFeaturedProducts(products ?? []);
+    });
+    return () => request.abort();
+  }, [fetchFeaturedProducts]);
 
-	useEffect(() => {
-		fetchFeaturedProducts();
-	}, [fetchFeaturedProducts]);
+  return (
+    <>
+      <section className="shell home-hero" aria-labelledby="hero-title">
+        <div className="hero-copy">
+          <span className="eyebrow"><span className="accent-line" /> The everyday edit</span>
+          <h1 id="hero-title">Dress for<br /> <em>every day.</em></h1>
+          <p>Easy layers, good denim, and the finishing touches that make it yours.</p>
+          <a className="button button-primary" href="#collections">Explore collections <ArrowDown size={17} /></a>
+        </div>
+        <div className="hero-photo">
+          <img
+            src="/optimized/baskit-editorial-720.jpg"
+            srcSet="/optimized/baskit-editorial-720.jpg 720w, /optimized/baskit-editorial-1280.jpg 1280w"
+            sizes="(max-width: 700px) calc(100vw - 36px), (max-width: 1376px) 55vw, 704px"
+            alt="Two models wearing relaxed layers in warm afternoon light"
+            width={720}
+            height={480}
+            fetchPriority="high"
+          />
+          <Link to="/category/jackets" className="hero-photo-link">Shop jackets <ArrowRight size={16} /></Link>
+        </div>
+      </section>
 
-	return (
-		<div className='relative min-h-screen text-white overflow-hidden'>
-			<div className='relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16'>
-				<h1 className='text-center text-5xl sm:text-6xl font-bold text-emerald-400 mb-4'>
-					Explore Our Categories
-				</h1>
-				<p className='text-center text-xl text-gray-300 mb-12'>
-					Discover the latest trends in eco-friendly fashion
-				</p>
+      <section className="shell collection-section" id="collections" aria-labelledby="collections-title">
+        <div className="section-heading">
+          <h2 id="collections-title">Shop by category</h2>
+        </div>
+        <div className="category-grid">
+          {categories.map((category) => <CategoryItem key={category.slug} category={category} />)}
+        </div>
+      </section>
 
-				<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-					{categories.map((category) => (
-						<CategoryItem category={category} key={category.name} />
-					))}
-				</div>
-
-				{!isLoading && products.length > 0 && <FeaturedProducts featuredProducts={products} />}
-			</div>
-		</div>
-	);
-};
-export default HomePage;
+      {featuredProducts.length > 0 && (
+        <FeaturedProducts featuredProducts={featuredProducts} />
+      )}
+    </>
+  );
+}

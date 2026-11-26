@@ -1,48 +1,50 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Link, NavLink, useParams } from "react-router-dom";
+import { categories } from "../lib/categories";
 import { useProductStore } from "../stores/useProductStore";
-import { useParams } from "react-router-dom";
-import { motion } from "framer-motion";
 import ProductCard from "../components/ProductCard";
 
-const CategoryPage = () => {
-	const { fetchProductsByCategory, products } = useProductStore();
+export default function CategoryPage() {
+  const { category } = useParams();
+  const fetchProductsByCategory = useProductStore((state) => state.fetchProductsByCategory);
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const collection = categories.find(({ slug }) => slug === category);
+  const title = collection?.name ?? (category.charAt(0).toUpperCase() + category.slice(1));
+  const currentResult = result?.category === category && result.attempt === attempt ? result : null;
 
-	const { category } = useParams();
+  useEffect(() => {
+    const request = new AbortController();
+    fetchProductsByCategory(category, request.signal).then((products) => {
+      if (!request.signal.aborted) setResult({ category, attempt, products });
+    });
+    return () => request.abort();
+  }, [fetchProductsByCategory, category, attempt]);
 
-	useEffect(() => {
-		fetchProductsByCategory(category);
-	}, [fetchProductsByCategory, category]);
-
-	return (
-		<div className='min-h-screen'>
-			<div className='relative z-10 max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-16'>
-				<motion.h1
-					className='text-center text-4xl sm:text-5xl font-bold text-emerald-400 mb-8'
-					initial={{ opacity: 0, y: -20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.8 }}
-				>
-					{category.charAt(0).toUpperCase() + category.slice(1)}
-				</motion.h1>
-
-				<motion.div
-					className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 justify-items-center'
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.8, delay: 0.2 }}
-				>
-					{products?.length === 0 && (
-						<h2 className='text-3xl font-semibold text-gray-300 text-center col-span-full'>
-							No products found
-						</h2>
-					)}
-
-					{products?.map((product) => (
-						<ProductCard key={product._id} product={product} />
-					))}
-				</motion.div>
-			</div>
-		</div>
-	);
-};
-export default CategoryPage;
+  return (
+    <div className="shell page-section">
+      <Link to="/#collections" className="back-link"><ArrowLeft size={16} /> All collections</Link>
+      <h1 className="page-title">{title}</h1>
+      <nav className="collection-nav" aria-label="All collections">
+        {categories.map(({ slug, name }) => (
+          <NavLink key={slug} to={`/category/${slug}`}>{name}</NavLink>
+        ))}
+      </nav>
+      {!currentResult && <p role="status" className="empty-state">Loading products…</p>}
+      {currentResult?.products === null && (
+        <div className="empty-state" role="status">
+          <p>We couldn’t load this collection.</p>
+          <button className="button button-outline" type="button" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+        </div>
+      )}
+      {currentResult?.products && (
+        currentResult.products.length > 0 ? (
+          <div className="product-grid">
+            {currentResult.products.map((product) => <ProductCard key={product._id} product={product} />)}
+          </div>
+        ) : <p className="empty-state">There are no products in this collection yet.</p>
+      )}
+    </div>
+  );
+}
