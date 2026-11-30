@@ -57,7 +57,7 @@ export const useUserStore = create((set, get) => ({
         } else {
             set({ user: response.data, checkingAuth: false });
         }
-    } catch (error) {
+    } catch {
         set({ checkingAuth: false, user: null });
     }
 	},
