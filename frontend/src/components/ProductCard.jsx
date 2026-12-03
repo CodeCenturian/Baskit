@@ -1,45 +1,58 @@
-import toast from "react-hot-toast";
-import { ShoppingCart } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useUserStore } from "../stores/useUserStore";
 import { useCartStore } from "../stores/useCartStore";
+import ProductImage from "./ProductImage";
 
-const ProductCard = ({ product }) => {
-	const { user } = useUserStore();
-	const { addToCart } = useCartStore();
-	const handleAddToCart = () => {
-		if (!user) {
-			toast.error("Please login to add products to cart", { id: "login" });
-			return;
-		} else {
-			// add to cart
-			addToCart(product);
-		}
-	};
+const priceFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-	return (
-		<div className='flex w-full relative flex-col overflow-hidden rounded-lg border border-gray-700 shadow-lg'>
-			<div className='relative mx-3 mt-3 flex h-60 overflow-hidden rounded-xl'>
-				<img className='object-cover w-full' src={product.image} alt='product image' />
-				<div className='absolute inset-0 bg-black bg-opacity-20' />
-			</div>
+export default function ProductCard({ product }) {
+  const user = useUserStore((state) => state.user);
+  const addToCart = useCartStore((state) => state.addToCart);
+  const quantity = useCartStore((state) => state.cart.find((item) => item._id === product._id)?.quantity ?? 0);
+  const [adding, setAdding] = useState(false);
 
-			<div className='mt-4 px-5 pb-5'>
-				<h5 className='text-xl font-semibold tracking-tight text-white'>{product.name}</h5>
-				<div className='mt-2 mb-5 flex items-center justify-between'>
-					<p>
-						<span className='text-3xl font-bold text-emerald-400'>${product.price}</span>
-					</p>
-				</div>
-				<button
-					className='flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-center text-sm font-medium
-					 text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300'
-					onClick={handleAddToCart}
-				>
-					<ShoppingCart size={22} className='mr-2' />
-					Add to cart
-				</button>
-			</div>
-		</div>
-	);
-};
-export default ProductCard;
+  async function handleAdd() {
+    setAdding(true);
+    try {
+      await addToCart(product);
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  return (
+    <article className="product-card">
+      <div className="product-image">
+        <ProductImage
+          src={product.image}
+          alt={product.name}
+          sizes="auto, (max-width: 700px) calc(50vw - 26px), (max-width: 1376px) 25vw, 304px"
+        />
+      </div>
+      <div className="product-details">
+        <div className="product-info">
+          <h3>{product.name}</h3>
+          <p>{priceFormat.format(product.price)}</p>
+        </div>
+        {user ? (
+          <button
+            className="button product-action"
+            type="button"
+            onClick={handleAdd}
+            disabled={adding}
+            aria-label={quantity ? `${quantity} in bag. Add one more ${product.name}` : `Add to bag: ${product.name}`}
+          >
+            <span>{quantity ? `${quantity} in bag` : "Add to bag"}</span>
+            <Plus size={16} aria-hidden="true" />
+          </button>
+        ) : (
+          <Link className="button product-action" to="/login">
+            <span>Sign in to shop</span><ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </article>
+  );
+}
