@@ -1,5 +1,4 @@
-import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import HashLoader from "react-spinners/HashLoader";
 import axios from "../lib/axios";
 import { Users, Package, ShoppingCart, DollarSign } from "lucide-react";
@@ -34,7 +33,7 @@ const AnalyticsTab = () => {
 	if (isLoading) {
 		return (
 		<div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-		<HashLoader color="#36d7b7" size={80} />
+		<HashLoader color="#6c3c60" size={80} />
 		</div>
 	);
 	}
@@ -67,25 +66,22 @@ const AnalyticsTab = () => {
 					color='from-emerald-500 to-lime-700'
 				/>
 			</div>
-			<motion.div
-				className='bg-gray-800/60 rounded-lg p-6 shadow-lg'
-				initial={{ opacity: 0, y: 20 }}
-				animate={{ opacity: 1, y: 0 }}
-				transition={{ duration: 0.5, delay: 0.25 }}
+			<div
+				className='bg-[var(--surface)] rounded-lg p-6 shadow-lg'
 			>
 				<ResponsiveContainer width='100%' height={400}>
 					<LineChart data={dailySalesData}>
 						<CartesianGrid strokeDasharray='3 3' />
-						<XAxis dataKey='date' stroke='#D1D5DB' />
-						<YAxis yAxisId='left' stroke='#D1D5DB' />
-						<YAxis yAxisId='right' orientation='right' stroke='#D1D5DB' />
+						<XAxis dataKey='date' stroke='#635861' />
+						<YAxis yAxisId='left' stroke='#635861' />
+						<YAxis yAxisId='right' orientation='right' stroke='#635861' />
 						<Tooltip />
 						<Legend />
 						<Line
 							yAxisId='left'
 							type='monotone'
 							dataKey='sales'
-							stroke='#10B981'
+							stroke='#6c3c60'
 							activeDot={{ r: 8 }}
 							name='Sales'
 						/>
@@ -93,34 +89,31 @@ const AnalyticsTab = () => {
 							yAxisId='right'
 							type='monotone'
 							dataKey='revenue'
-							stroke='#3B82F6'
+							stroke='#315b77'
 							activeDot={{ r: 8 }}
 							name='Revenue'
 						/>
 					</LineChart>
 				</ResponsiveContainer>
-			</motion.div>
+			</div>
 		</div>
 	);
 };
 export default AnalyticsTab;
 
-const AnalyticsCard = ({ title, value, icon: Icon, color }) => (
-	<motion.div
-		className={`bg-gray-800 rounded-lg p-6 shadow-lg overflow-hidden relative ${color}`}
-		initial={{ opacity: 0, y: 20 }}
-		animate={{ opacity: 1, y: 0 }}
-		transition={{ duration: 0.5 }}
+const AnalyticsCard = ({ title, value, icon, color }) => (
+	<div
+		className={`bg-[var(--surface)] rounded-lg p-6 shadow-lg overflow-hidden relative ${color}`}
 	>
 		<div className='flex justify-between items-center'>
 			<div className='z-10'>
-				<p className='text-emerald-300 text-sm mb-1 font-semibold'>{title}</p>
-				<h3 className='text-white text-3xl font-bold'>{value}</h3>
+				<p className='text-[var(--accent)] text-sm mb-1 font-semibold'>{title}</p>
+				<h3 className='text-[var(--ink)] text-3xl font-bold'>{value}</h3>
 			</div>
 		</div>
-		<div className='absolute inset-0 bg-gradient-to-br from-emerald-600 to-emerald-900 opacity-30' />
-		<div className='absolute -bottom-4 -right-4 text-emerald-800 opacity-50'>
-			<Icon className='h-32 w-32' />
+		<div className='absolute inset-0 bg-gradient-to-br from-[var(--surface)] to-[var(--lavender)] opacity-70' />
+		<div className='absolute -bottom-4 -right-4 text-[var(--accent)] opacity-20'>
+			{createElement(icon, { className: 'h-32 w-32', 'aria-hidden': true })}
 		</div>
-	</motion.div>
+	</div>
 );

@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { Trash, Star } from "lucide-react";
 import { useProductStore } from "../stores/useProductStore";
 
@@ -8,56 +7,53 @@ const ProductsList = () => {
 	// console.log("products", products);
 
 	if (loading) {
-    return <div className="text-center py-8 text-gray-400">Loading products...</div>;
+    return <div className="text-center py-8 text-[var(--muted)]">Loading products...</div>;
   }
 
 	return (
-		<motion.div
-			className='bg-gray-800 shadow-lg rounded-lg overflow-hidden max-w-4xl mx-auto'
-			initial={{ opacity: 0, y: 20 }}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ duration: 0.8 }}
+		<div
+			className='bg-[var(--surface)] shadow-lg rounded-lg overflow-x-auto max-w-4xl mx-auto'
 		>
-			<table className=' min-w-full divide-y divide-gray-700'>
-				<thead className='bg-gray-700'>
+			<table className=' min-w-full divide-y divide-[var(--line)]'>
+				<thead className='bg-[var(--lavender)]'>
 					<tr>
 						<th
 							scope='col'
-							className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'
+							className='px-6 py-3 text-left text-xs font-medium text-[var(--ink)] uppercase tracking-wider'
 						>
 							Product
 						</th>
 						<th
 							scope='col'
-							className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'
+							className='px-6 py-3 text-left text-xs font-medium text-[var(--ink)] uppercase tracking-wider'
 						>
 							Price
 						</th>
 						<th
 							scope='col'
-							className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'
+							className='px-6 py-3 text-left text-xs font-medium text-[var(--ink)] uppercase tracking-wider'
 						>
 							Category
 						</th>
 
 						<th
 							scope='col'
-							className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'
+							className='px-6 py-3 text-left text-xs font-medium text-[var(--ink)] uppercase tracking-wider'
 						>
 							Featured
 						</th>
 						<th
 							scope='col'
-							className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'
+							className='px-6 py-3 text-left text-xs font-medium text-[var(--ink)] uppercase tracking-wider'
 						>
 							Actions
 						</th>
 					</tr>
 				</thead>
 
-				<tbody className='bg-gray-800 divide-y divide-gray-700'>
+				<tbody className='bg-[var(--surface)] divide-y divide-[var(--line)]'>
 					{products?.map((product) => (
-						<tr key={product._id} className='hover:bg-gray-700'>
+						<tr key={product._id} className='hover:bg-[var(--lavender)]'>
 							<td className='px-6 py-4 whitespace-nowrap'>
 								<div className='flex items-center'>
 									<div className='flex-shrink-0 h-10 w-10'>
@@ -68,21 +64,21 @@ const ProductsList = () => {
 										/>
 									</div>
 									<div className='ml-4'>
-										<div className='text-sm font-medium text-white'>{product.name}</div>
+										<div className='text-sm font-medium text-[var(--ink)]'>{product.name}</div>
 									</div>
 								</div>
 							</td>
 							<td className='px-6 py-4 whitespace-nowrap'>
-								<div className='text-sm text-gray-300'>${product.price.toFixed(2)}</div>
+								<div className='text-sm text-[var(--ink)]'>${product.price.toFixed(2)}</div>
 							</td>
 							<td className='px-6 py-4 whitespace-nowrap'>
-								<div className='text-sm text-gray-300'>{product.category}</div>
+								<div className='text-sm text-[var(--ink)]'>{product.category}</div>
 							</td>
 							<td className='px-6 py-4 whitespace-nowrap'>
 								<button
 									onClick={() => toggleFeaturedProduct(product._id)}
 									className={`p-1 rounded-full ${
-										product.isFeatured ? "bg-yellow-400 text-gray-900" : "bg-gray-600 text-gray-300"
+										product.isFeatured ? "bg-yellow-400 text-gray-900" : "bg-[#dccfdb] text-[var(--ink)]"
 									} hover:bg-yellow-500 transition-colors duration-200`}
 								>
 									<Star className='h-5 w-5' />
@@ -91,7 +87,7 @@ const ProductsList = () => {
 							<td className='px-6 py-4 whitespace-nowrap text-sm font-medium'>
 								<button
 									onClick={() => deleteProduct(product._id)}
-									className='text-red-400 hover:text-red-300'
+									className='text-red-700 hover:text-red-800'
 								>
 									<Trash className='h-5 w-5' />
 								</button>
@@ -100,7 +96,7 @@ const ProductsList = () => {
 					))}
 				</tbody>
 			</table>
-		</motion.div>
+		</div>
 	);
 };
 export default ProductsList;
