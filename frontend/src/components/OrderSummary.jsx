@@ -1,16 +1,13 @@
-import { motion } from "framer-motion";
+import { useState } from "react";
 import { useCartStore } from "../stores/useCartStore";
 import { Link } from "react-router-dom";
 import { MoveRight } from "lucide-react";
-import { loadStripe } from "@stripe/stripe-js";
+import { toast } from "react-hot-toast";
 import axios from "../lib/axios";
-
-const stripePromise = loadStripe(
-	"pk_test_51RdrQR2LUWLD6FjDQUtWwo7ouqurVT3PX5qxAre7JBebNCsJ8Y4WzhxiFWhJzAwQ8SBhr2vw09E5GNWetiswJK8c00dRkCaqZ0"
-);
 
 const OrderSummary = () => {
 	const { total, subtotal, coupon, isCouponApplied, cart } = useCartStore();
+	const [startingCheckout, setStartingCheckout] = useState(false);
 
 	const savings = subtotal - total;
 	const formattedSubtotal = subtotal.toFixed(2);
@@ -18,78 +15,76 @@ const OrderSummary = () => {
 	const formattedSavings = savings.toFixed(2);
 
 	const handlePayment = async () => {
-		const stripe = await stripePromise;
-		const res = await axios.post("/payments/create-checkout-session", {
-			products: cart,
-			couponCode: coupon ? coupon.code : null,
-		});
+		setStartingCheckout(true);
+		try {
+			const { data } = await axios.post("/payments/create-checkout-session", {
+				products: cart,
+				couponCode: isCouponApplied ? coupon?.code : null,
+			});
 
-		const session = res.data; // this will return the session id, using whihc we get rredirected to checkout page
-		const result = await stripe.redirectToCheckout({
-			sessionId: session.id,
-		});
-
-		if (result.error) {
-			console.error("Error:", result.error);
+			if (!data.url) throw new Error("Missing Stripe Checkout URL");
+			window.location.assign(data.url);
+		} catch (error) {
+			toast.error(error.response?.data?.message || "Couldn’t start checkout. Try again.");
+			setStartingCheckout(false);
 		}
 	};
 
 	return (
-		<motion.div
-			className='space-y-4 rounded-lg border border-gray-700 bg-gray-800 p-4 shadow-sm sm:p-6'
-			initial={{ opacity: 0, y: 20 }}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ duration: 0.5 }}
+		<div
+			className='space-y-4 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm sm:p-6'
 		>
-			<p className='text-xl font-semibold text-emerald-400'>Order summary</p>
+			<p className='text-xl font-semibold text-[var(--accent)]'>Order summary</p>
 
 			<div className='space-y-4'>
 				<div className='space-y-2'>
 					<dl className='flex items-center justify-between gap-4'>
-						<dt className='text-base font-normal text-gray-300'>Original price</dt>
-						<dd className='text-base font-medium text-white'>${formattedSubtotal}</dd>
+						<dt className='text-base font-normal text-[var(--ink)]'>Original price</dt>
+						<dd className='text-base font-medium text-[var(--ink)]'>${formattedSubtotal}</dd>
 					</dl>
 
 					{savings > 0 && (
 						<dl className='flex items-center justify-between gap-4'>
-							<dt className='text-base font-normal text-gray-300'>Savings</dt>
-							<dd className='text-base font-medium text-emerald-400'>-${formattedSavings}</dd>
+							<dt className='text-base font-normal text-[var(--ink)]'>Savings</dt>
+							<dd className='text-base font-medium text-[var(--accent)]'>-${formattedSavings}</dd>
 						</dl>
 					)}
 
 					{coupon && isCouponApplied && (
 						<dl className='flex items-center justify-between gap-4'>
-							<dt className='text-base font-normal text-gray-300'>Coupon ({coupon.code})</dt>
-							<dd className='text-base font-medium text-emerald-400'>-{coupon.discountPercentage}%</dd>
+							<dt className='text-base font-normal text-[var(--ink)]'>Coupon ({coupon.code})</dt>
+							<dd className='text-base font-medium text-[var(--accent)]'>-{coupon.discountPercentage}%</dd>
 						</dl>
 					)}
-					<dl className='flex items-center justify-between gap-4 border-t border-gray-600 pt-2'>
-						<dt className='text-base font-bold text-white'>Total</dt>
-						<dd className='text-base font-bold text-emerald-400'>${formattedTotal}</dd>
+					<dl className='flex items-center justify-between gap-4 border-t border-[var(--line)] pt-2'>
+						<dt className='text-base font-bold text-[var(--ink)]'>Total</dt>
+						<dd className='text-base font-bold text-[var(--accent)]' aria-live='polite'>
+							<span key={total} className='order-total-amount'>${formattedTotal}</span>
+						</dd>
 					</dl>
 				</div>
 
-				<motion.button
-					className='flex w-full items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300'
-					whileHover={{ scale: 1.05 }}
-					whileTap={{ scale: 0.95 }}
+				<button
+					type='button'
+					className='flex w-full items-center justify-center rounded-lg bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--surface)] hover:bg-[var(--accent)] focus:outline-none focus:ring-4 focus:ring-[#b598b0]'
 					onClick={handlePayment}
+					disabled={startingCheckout}
 				>
-					Proceed to Checkout
-				</motion.button>
+					{startingCheckout ? "Opening checkout…" : "Proceed to Checkout"}
+				</button>
 
 				<div className='flex items-center justify-center gap-2'>
-					<span className='text-sm font-normal text-gray-400'>or</span>
+					<span className='text-sm font-normal text-[var(--muted)]'>or</span>
 					<Link
 						to='/'
-						className='inline-flex items-center gap-2 text-sm font-medium text-emerald-400 underline hover:text-emerald-300 hover:no-underline'
+						className='inline-flex items-center gap-2 text-sm font-medium text-[var(--accent)] underline hover:text-[var(--accent)] hover:no-underline'
 					>
 						Continue Shopping
 						<MoveRight size={16} />
 					</Link>
 				</div>
 			</div>
-		</motion.div>
+		</div>
 	);
 };
 export default OrderSummary;

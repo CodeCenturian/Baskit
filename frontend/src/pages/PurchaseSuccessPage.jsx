@@ -1,99 +1,83 @@
-import { ArrowRight, CheckCircle, HandHeart } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
+import Confetti from "react-confetti";
 import { useCartStore } from "../stores/useCartStore";
 import axios from "../lib/axios";
-import Confetti from "react-confetti";
 
-const PurchaseSuccessPage = () => {
-	const [isProcessing, setIsProcessing] = useState(true);
-	const { clearCart } = useCartStore();
-	const [error, setError] = useState(null);
+export default function PurchaseSuccessPage() {
+  const [searchParams] = useSearchParams();
+  const sessionId = searchParams.get("session_id");
+  const clearCart = useCartStore((state) => state.clearCart);
+  const reduceMotion = useReducedMotion();
+  const request = useRef(null);
+  const [confirmedSession, setConfirmedSession] = useState(null);
+  const [failedSession, setFailedSession] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
-	useEffect(() => {
-		const handleCheckoutSuccess = async (sessionId) => {
-			try {
-				await axios.post("/payments/checkout-success", {
-					session_id : sessionId,
-				});
-				clearCart();
-			} catch (error) {
-				// console.log(error);
-			} finally {
-				setIsProcessing(false);
-			}
-		};
+  useEffect(() => {
+    if (!sessionId) return;
 
-		const sessionId = new URLSearchParams(window.location.search).get("session_id");
-		if (sessionId) {
-			handleCheckoutSuccess(sessionId);
-		} else {
-			setIsProcessing(false);
-			setError("No session ID found in the URL");
-		}
-	}, [clearCart]);
+    if (request.current?.sessionId !== sessionId || request.current.attempt !== attempt) {
+      request.current = {
+        sessionId,
+        attempt,
+        confirmation: axios.post("/payments/checkout-success", { session_id: sessionId }),
+      };
+    }
 
-	if (isProcessing) return "Processing...";
+    let active = true;
+    request.current.confirmation.then(({ data }) => {
+      if (!active) return;
+      if (!data?.success || !data.orderId) {
+        setFailedSession(sessionId);
+        return;
+      }
+      if (data.created) clearCart();
+      setConfirmedSession({ sessionId, orderId: data.orderId });
+    }, () => {
+      if (active) setFailedSession(sessionId);
+    });
 
-	if (error) return `Error: ${error}`;
+    return () => { active = false; };
+  }, [sessionId, attempt, clearCart]);
 
-	return (
-		<div className='h-screen flex items-center justify-center px-4'>
-			<Confetti
-				width={window.innerWidth}
-				height={window.innerHeight}
-				gravity={0.1}
-				style={{ zIndex: 99 }}
-				numberOfPieces={800}
-				recycle={false}
-			/>
+  const orderId = sessionId && confirmedSession?.sessionId === sessionId ? confirmedSession.orderId : null;
+  const failed = !sessionId || failedSession === sessionId;
+  const pending = !orderId && !failed;
 
-			<div className='max-w-md w-full bg-gray-800 rounded-lg shadow-xl overflow-hidden relative z-10'>
-				<div className='p-6 sm:p-8'>
-					<div className='flex justify-center'>
-						<CheckCircle className='text-emerald-400 w-16 h-16 mb-4' />
-					</div>
-					<h1 className='text-2xl sm:text-3xl font-bold text-center text-emerald-400 mb-2'>
-						Purchase Successful!
-					</h1>
+  function retryConfirmation() {
+    setFailedSession(null);
+    setAttempt((current) => current + 1);
+  }
 
-					<p className='text-gray-300 text-center mb-2'>
-						Thank you for your order. {"We're"} processing it now.
-					</p>
-					<p className='text-emerald-400 text-center text-sm mb-6'>
-						Check your email for order details and updates.
-					</p>
-					<div className='bg-gray-700 rounded-lg p-4 mb-6'>
-						<div className='flex items-center justify-between mb-2'>
-							<span className='text-sm text-gray-400'>Order number</span>
-							<span className='text-sm font-semibold text-emerald-400'>#12345</span>
-						</div>
-						<div className='flex items-center justify-between'>
-							<span className='text-sm text-gray-400'>Estimated delivery</span>
-							<span className='text-sm font-semibold text-emerald-400'>3-5 business days</span>
-						</div>
-					</div>
-
-					<div className='space-y-4'>
-						<button
-							className='w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4
-             rounded-lg transition duration-300 flex items-center justify-center'
-						>
-							<HandHeart className='mr-2' size={18} />
-							Thanks for trusting us!
-						</button>
-						<Link
-							to={"/"}
-							className='w-full bg-gray-700 hover:bg-gray-600 text-emerald-400 font-bold py-2 px-4
-            rounded-lg transition duration-300 flex items-center justify-center'
-						>
-							Continue Shopping
-							<ArrowRight className='ml-2' size={18} />
-						</Link>
-					</div>
-				</div>
-			</div>
-		</div>
-	);
-};
-export default PurchaseSuccessPage;
+  return (
+    <div className="shell page-section">
+      {orderId && !reduceMotion && (
+        <Confetti
+          key={orderId}
+          className="purchase-confetti"
+          style={{ position: "fixed" }}
+          aria-hidden="true"
+          numberOfPieces={120}
+          recycle={false}
+          tweenDuration={900}
+        />
+      )}
+      <section className="empty-state purchase-state" aria-labelledby="purchase-title" aria-live="polite">
+        {orderId && <CircleCheck size={36} aria-hidden="true" />}
+        {failed && <CircleAlert size={36} aria-hidden="true" />}
+        <h1 className="page-title" id="purchase-title">
+          {pending ? "Confirming your order…" : orderId ? "Thank you for your order." : "We couldn’t confirm your order."}
+        </h1>
+        {orderId && <p className="purchase-order-id">Order ID <strong>{orderId}</strong></p>}
+        {failed && <p>Check your Stripe receipt for payment details.</p>}
+        {failed && sessionId && (
+          <button className="button button-outline" type="button" onClick={retryConfirmation}>Try again</button>
+        )}
+        {!pending && <Link className="button button-primary" to="/#collections">Continue shopping <ArrowRight size={17} /></Link>}
+      </section>
+    </div>
+  );
+}
